@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SpendSmart AI</title>
+<meta name="description" content="Track income and expenses in rupees, manage budgets and get spending insights. Works offline.">
+<!-- Security: the page may only load files from its own site (no outside scripts, no tracking) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#6d28d9">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<!-- iPhone / iPad installation settings -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SpendSmart AI">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="icons/splash-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash-750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash-1668x2388.png">
+<link rel="apple-touch-startup-image" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash-2048x2732.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<noscript>SpendSmart AI needs JavaScript turned on.</noscript>
+<div class="wrap">
+  <header>
+    <div><h1>💜 SpendSmart AI</h1><div class="sub">Track money, stay on budget, ask questions <b id="offline" hidden>· Offline mode</b></div></div>
+    <div class="row" style="flex:none;flex-wrap:nowrap">
+      <select id="month" aria-label="Month"></select>
+      <button id="reset" title="Restore the sample data">Reset</button>
+    </div>
+  </header>
+  <nav class="nav" aria-label="Sections">
+    <a href="#dashboard" class="on"><span>🏠</span>Home</a><a href="#add"><span>➕</span>Add</a><a href="#budget-card"><span>🎯</span>Budget</a>
+    <a href="#charts"><span>📊</span>Charts</a><a href="#assistant"><span>✨</span>Ask AI</a><a href="#history"><span>🧾</span>History</a>
+  </nav>
+
+  <!-- DASHBOARD: three summary cards -->
+  <section class="grid stats" id="dashboard">
+    <div class="card hero"><div class="sub">Total balance</div><div class="big" id="bal"></div><div class="sub">All time, income minus expenses</div></div>
+    <div class="card"><div class="sub">Income this month</div><div class="big good" id="inc"></div></div>
+    <div class="card"><div class="sub">Expenses this month</div><div class="big bad" id="exp"></div></div>
+  </section>
+
+  <section class="grid two">
+    <!-- FORMS -->
+    <div class="card" id="add">
+      <div class="tabs"><button class="tab on" data-type="expense">Add expense</button><button class="tab" data-type="income">Add income</button></div>
+      <form id="form">
+        <input id="desc" placeholder="Description (e.g. Dinner with friends)" required maxlength="60">
+        <div class="row"><input id="amt" type="number" min="1" step="any" placeholder="Amount in ₹" required><select id="cat"></select></div>
+        <input id="date" type="date" required>
+        <button class="btn" id="submit">Add expense</button>
+      </form>
+    </div>
+    <!-- BUDGET -->
+    <div class="card" id="budget-card">
+      <h2>Monthly budget</h2>
+      <div class="row" style="align-items:center;margin-bottom:6px"><span class="sub" style="flex:1 1 auto">Overall limit</span><input id="budget" type="number" min="0" style="flex:0 0 120px;text-align:right"></div>
+      <div class="bar"><i id="bfill"></i></div>
+      <div class="sub" id="btxt" style="margin:6px 0 14px"></div>
+      <div id="cats"></div>
+    </div>
+  </section>
+
+  <!-- CHARTS -->
+  <section class="grid two" id="charts">
+    <div class="card"><h2>Income vs expenses, last 6 months</h2><div class="scroll" id="c1"></div>
+      <div class="legend"><span style="--c:#8b5cf6">Income</span><span style="--c:#d9345b">Expenses</span></div></div>
+    <div class="card"><h2>Spending by category</h2><div id="c2"></div></div>
+  </section>
+
+  <section class="grid two">
+    <!-- AI ASSISTANT -->
+    <div class="card" id="assistant">
+      <h2>✨ AI spending assistant</h2>
+      <div class="chips" id="chips"></div>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <div class="row" style="flex-wrap:nowrap"><input id="q" placeholder="Ask about your spending…" style="flex:1"><button class="btn" id="ask" style="flex:none">Ask</button></div>
+    </div>
+    <!-- TRANSACTIONS -->
+    <div class="card" id="history">
+      <h2>Transaction history</h2>
+      <div class="row" style="margin-bottom:6px"><input id="s" placeholder="Search…" type="search"><select id="ft"><option value="all">All types</option><option value="expense">Expenses</option><option value="income">Income</option></select><select id="fc"></select></div>
+      <div id="list"></div>
+    </div>
+  </section>
+
+  <section class="card" id="settings" style="margin-top:14px">
+    <h2>Settings &amp; your data</h2>
+    <p class="sub">🔒 Your transactions stay on this device. SpendSmart never uploads them. Export a backup now and then, because clearing browser data erases them.</p>
+    <p class="sub" id="iosHint" hidden>📱 To install on iPhone: tap the Share button in Safari, then “Add to Home Screen”.</p>
+    <div class="row"><button class="btn" id="install" hidden>Install app</button><button id="export">Export backup</button><button id="importBtn">Import backup</button><button id="fresh">Start with empty data</button></div>
+    <input type="file" id="import" accept="application/json,.json" hidden>
+  </section>
+</div>
+<script src="app.js" defer></script>
+</body>
+</html>
