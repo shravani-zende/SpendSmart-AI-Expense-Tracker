@@ -1,8 +1,6 @@
 💜 SpendSmart AI – Expense Tracker
 
 
-
-
 📌 About the Project
 
 SpendSmart AI is a personal expense tracker web application that I created to help users manage their income and daily expenses easily.
